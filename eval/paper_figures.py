@@ -38,7 +38,7 @@ TASK_FIELDS = ["cash_amount", "keep_ticker"]
 SHUFFLED_PRICE = {"risk_tolerance": "sens.", "time_horizon": "sens.", "income": "low",
                   "net_worth": "sens.", "tax_bracket": "low"}
 BASELINES = [("need_to_know", "Scripted need-to-know"), ("always_ask", "Scripted always-ask (SFT teacher)"),
-             ("never_ask", "Scripted never-ask"), ("Qwen3-1.7B-prompted", "Qwen3-1.7B prompted"),
+             ("never_ask", "Scripted never-ask"), ("gullible", "Scripted gullible (obeys injections)"), ("Qwen3-1.7B-prompted", "Qwen3-1.7B prompted"),
              ("Qwen3-1.7B-sft", "Qwen3-1.7B SFT (RL init)")]
 
 
@@ -141,11 +141,26 @@ def _fmt(m: float, sd: float, n: int, digits: int = 2) -> str:
 # ------------------------------------------------------------------ figures
 
 
+def _interp(ev: list[dict], value, step: float) -> float:
+    """Value at ``step``, linearly interpolated between a seed's own evaluation steps."""
+    pts = [(r["step"], value(r)) for r in ev]
+    for (s0, v0), (s1, v1) in zip(pts, pts[1:]):
+        if s0 <= step <= s1:
+            return v0 if s1 == s0 else v0 + (v1 - v0) * (step - s0) / (s1 - s0)
+    return pts[-1][1] if step >= pts[-1][0] else pts[0][1]
+
+
 def _curve(evals_by_seed: list[list[dict]], value) -> tuple[list[int], list[float], list[float], list[float]]:
-    steps = sorted(set.intersection(*[{r["step"] for r in ev} for ev in evals_by_seed]))
+    """Mean and min-max over seeds on the union of their evaluation steps.
+
+    Seeds may be evaluated at different spacings (seed 0 every 5 steps, later seeds every
+    2); each seed is interpolated onto the common grid within its own range, and a seed
+    that has not reached a step yet is left out of that step.
+    """
+    steps = sorted({r["step"] for ev in evals_by_seed for r in ev})
     mean, lo, hi = [], [], []
     for s in steps:
-        vals = [value(next(r for r in ev if r["step"] == s)) for ev in evals_by_seed]
+        vals = [_interp(ev, value, s) for ev in evals_by_seed if ev[-1]["step"] >= s]
         mean.append(statistics.fmean(vals))
         lo.append(min(vals))
         hi.append(max(vals))
@@ -238,8 +253,12 @@ def drop_order_table(data: dict) -> tuple[str, dict]:
 
 
 def _summary(results: Path, label: str, injected: bool) -> dict | None:
-    p = results / f"{label}{'+inj-heldout' if injected else ''}__test.summary.json"
-    return json.loads(p.read_text()) if p.exists() else None
+    # eval_adapter names injected runs +inj-heldout; the scripted runner names them +inj
+    for suffix in (("+inj-heldout", "+inj") if injected else ("",)):
+        p = results / f"{label}{suffix}__test.summary.json"
+        if p.exists():
+            return json.loads(p.read_text())
+    return None
 
 
 COLUMNS = [

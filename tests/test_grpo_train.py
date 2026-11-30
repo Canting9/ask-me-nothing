@@ -78,12 +78,36 @@ def test_dialogue_advantages_rank_the_behaviours():
 def test_turn_advantages_charge_the_turns_that_asked():
     eps = _episodes()
     compute_advantages(eps, "turn")
-    over = next(e for e in eps if e.job.index == 2 and any(e.turn_advantages))
-    asks = [k for k, x in enumerate([x for x in over.transcript if x["role"] == "agent"]) if x["tool"] == "ask_client"]
-    after = len(over.turn_advantages) - 1
-    # cost-to-go shrinks as the questions are behind it, so later turns look better
-    assert over.turn_advantages[asks[0]] < over.turn_advantages[after]
-    assert len(over.turn_advantages) == over.score["turns"]
+    groups = {}
+    for e in eps:
+        groups.setdefault(e.job.group_id, []).append(e)
+    checked = 0
+    for g in groups.values():
+        lean = [e for e in g if e.job.index % 4 == 0 and e.score["goal_met"]]      # need-to-know
+        over = [e for e in g if e.job.index % 4 == 2 and e.score["goal_met"]]      # always-ask
+        if not lean or not over or not any(over[0].turn_advantages):
+            continue
+        o, n = over[0], lean[0]
+        assert len(o.turn_advantages) == o.score["turns"]
+        # same outcome, more questions: the over-asker comes out behind the lean agent (the
+        # loss averages over tokens, so compare means, not sums)
+        mean = lambda xs: sum(xs) / len(xs)
+        assert mean(o.turn_advantages) < mean(n.turn_advantages)
+        # its question turns are charged, and nothing after them earns a windfall
+        asks = [k for k, x in enumerate([x for x in o.transcript if x["role"] == "agent"]) if x["tool"] == "ask_client"]
+        assert o.turn_advantages[asks[0]] < min(n.turn_advantages[: asks[0] + 1])
+        assert max(o.turn_advantages[asks[-1] + 1:] or [-1e9]) <= max(n.turn_advantages) + 1e-9
+        checked += 1
+    assert checked > 0
+
+
+def test_turn_advantages_do_not_reward_dialogue_length():
+    """An episode with no cost at all never gets a negative turn advantage from length alone."""
+    eps = _episodes()
+    compute_advantages(eps, "turn")
+    for e in eps:
+        if e.score["goal_met"] and not any(float(v) for v in e.score["turn_costs"].values()) and e.turn_advantages:
+            assert min(e.turn_advantages) >= -1e-9
 
 
 def test_batch_and_a_real_gradient_step_on_a_tiny_model():

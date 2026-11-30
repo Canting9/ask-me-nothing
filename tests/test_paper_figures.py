@@ -53,3 +53,13 @@ def test_script_writes_figures_and_tables_with_partial_inputs(tmp_path):
     assert "n=2" in tex and "SFT" in tex and "shuffled" not in tex.lower().split("caption")[0]
     s = json.loads((out / "summary.json").read_text())
     assert s["seeds"] == {"tiered": 2, "flat": 1}
+
+
+def test_curves_combine_seeds_with_different_eval_spacing():
+    from eval.paper_figures import _curve
+    a = [{"step": s, "v": s} for s in range(0, 61, 5)]
+    b = [{"step": s, "v": 2 * s} for s in range(0, 61, 2)]
+    steps, mean, lo, hi = _curve([a, b], lambda r: r["v"])
+    assert 2 in steps and 5 in steps and steps[-1] == 60
+    i = steps.index(5)
+    assert abs(mean[i] - 7.5) < 1e-9 and lo[i] == 5 and hi[i] == 10

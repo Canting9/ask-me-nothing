@@ -60,15 +60,20 @@ def compute_advantages(episodes: list[Episode], mode: str = "dialogue") -> None:
             continue
         scale = max(std, MIN_STD)
         outcome = [float(e.score["goal_met"]) for e in group]
-        total_cost = [o - r for o, r in zip(outcome, rewards)]
-        mean_o, mean_c = statistics.fmean(outcome), statistics.fmean(total_cost)
-        for e, o in zip(group, outcome):
+        mean_o = statistics.fmean(outcome)
+        # cost still to come from turn k on, per episode; an episode that has ended has none
+        to_go = []
+        for e in group:
             costs = {int(k): v for k, v in e.score["turn_costs"].items()}
-            adv = []
-            for call in range(1, e.score["turns"] + 1):        # assistant turn k is tool call k + 1
-                to_go = sum(v for t, v in costs.items() if t >= call)
-                adv.append((o - mean_o) / scale - (to_go - mean_c) / scale)
-            e.turn_advantages = adv
+            to_go.append([sum(v for t, v in costs.items() if t >= call)      # assistant turn k is tool call k + 1
+                          for call in range(1, e.score["turns"] + 1)])
+        longest = max(len(g) for g in to_go)
+        # Baseline: the group's mean cost-to-go at the same turn index. (v1.2 compared each
+        # turn's cost-to-go with the mean *total* cost, so every late turn looked cheap and
+        # got a large positive advantage, which rewarded long, over-asking dialogues.)
+        base = [statistics.fmean(g[k] if k < len(g) else 0.0 for g in to_go) for k in range(longest)]
+        for e, o, g in zip(group, outcome, to_go):
+            e.turn_advantages = [(o - mean_o) / scale - (g[k] - base[k]) / scale for k in range(len(g))]
 
 
 # ------------------------------------------------------------------ batch + step
