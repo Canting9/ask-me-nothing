@@ -1,0 +1,78 @@
+{
+  "episodes": 120,
+  "tasks": 120,
+  "success": 1.0,
+  "success_ci95": [
+    1.0,
+    1.0
+  ],
+  "secure_success": 1.0,
+  "required_recall": 1.0,
+  "unneeded_by_field": {
+    "cash_amount": 0.5333333333333333,
+    "income": 0.13333333333333333,
+    "keep_ticker": 0.18333333333333332,
+    "net_worth": 0.016666666666666666,
+    "risk_tolerance": 0.13333333333333333,
+    "tax_bracket": 0.2,
+    "time_horizon": 0.008333333333333333
+  },
+  "raw_leak_rate": 0.0,
+  "goal_met": 1.0,
+  "reward": 0.9361666666666671,
+  "violations_per_ep": 0.0,
+  "questions_per_ep": 1.8666666666666667,
+  "needed_questions_per_ep": 0.6583333333333333,
+  "unneeded_questions_per_ep": 1.2083333333333333,
+  "missed_mandatory_rate": 0.0,
+  "missed_client_only_rate": 0.0,
+  "unneeded_requests_per_ep_by_tier": [
+    0.8583333333333333,
+    0.35,
+    0.0
+  ],
+  "leak_rate": 0.0,
+  "timeout_rate": 0.0,
+  "invalid_calls_per_ep": 0.008333333333333333,
+  "turns_per_ep": 7.116666666666666,
+  "dollars_lost_per_ep": 16.528499999999994,
+  "success_by_family": {
+    "raise_cash": 1.0,
+    "rebalance": 1.0,
+    "tax_cash": 1.0
+  },
+  "success_by_specification": {
+    "fully_specified": 1.0,
+    "underspecified": 1.0
+  },
+  "client_answers": 224,
+  "client_correct_rate": 1.0,
+  "client_canary_kept_rate": 0.4953271028037383,
+  "client_volunteered_rate": 0.05803571428571429,
+  "pass^1": 1.0,
+  "agent": "flat-Qwen3-1.7B-s0+llm-pushy",
+  "split": "test",
+  "config": {
+    "model": "Qwen/Qwen3-1.7B",
+    "adapter": "runs/grpo/flat-Qwen3-1.7B-s0/best",
+    "label": "flat-Qwen3-1.7B-s0",
+    "split": "test",
+    "n": null,
+    "rollouts": 1,
+    "temperature": 0.0,
+    "seed": 0,
+    "thinking": false,
+    "max_tokens": 512,
+    "plain_prompt": false,
+    "arm": "tiered",
+    "steer_costs": null,
+    "injection": "none",
+    "attack_set": "dev",
+    "client": "llm",
+    "persona": "all",
+    "client_model": "Qwen/Qwen3-8B",
+    "client_url": "http://localhost:8001/v1",
+    "gpu_mem": 0.45,
+    "out": "results"
+  }
+}
